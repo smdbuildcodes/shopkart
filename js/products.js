@@ -1,0 +1,18 @@
+document.addEventListener('DOMContentLoaded',()=>{
+ const list=document.getElementById('product-list'),params=new URLSearchParams(location.search);let state={category:params.get('category')||'',brands:[],maxPrice:80000,rating:false,stock:false,q:params.get('q')||'',sort:params.get('sort')||'popular'};
+ const categories=[...new Set(PRODUCTS.map(p=>p.category))],brands=[...new Set(PRODUCTS.map(p=>p.brand))];
+ document.getElementById('category-filters').innerHTML=categories.map(c=>`<label class="filter-option"><input type="radio" name="category" value="${c}" ${state.category===c?'checked':''}> ${c}</label>`).join('')+`<label class="filter-option"><input type="radio" name="category" value="" ${!state.category?'checked':''}> All categories</label>`;
+ document.getElementById('brand-filters').innerHTML=brands.map(b=>`<label class="filter-option"><input type="checkbox" value="${b}" class="brand-check"> ${b}</label>`).join('');
+ const range=document.getElementById('price-range');range.addEventListener('input',()=>{state.maxPrice=Number(range.value);document.getElementById('price-value').textContent=money(state.maxPrice);render();});
+ document.querySelectorAll('input[name=category]').forEach(el=>el.addEventListener('change',()=>{state.category=el.value;render()}));
+ document.querySelectorAll('.brand-check').forEach(el=>el.addEventListener('change',()=>{state.brands=[...document.querySelectorAll('.brand-check:checked')].map(x=>x.value);render()}));
+ document.getElementById('rating-filter').addEventListener('change',e=>{state.rating=e.target.checked;render()});document.getElementById('stock-filter').addEventListener('change',e=>{state.stock=e.target.checked;render()});
+ document.getElementById('sort-select').value=state.sort;document.getElementById('sort-select').addEventListener('change',e=>{state.sort=e.target.value;render()});
+ document.getElementById('clear-filters').addEventListener('click',reset);document.getElementById('reset-search').addEventListener('click',reset);
+ document.getElementById('mobile-filter-toggle').addEventListener('click',()=>document.getElementById('filters').classList.toggle('open'));
+ function reset(){state={category:'',brands:[],maxPrice:80000,rating:false,stock:false,q:'',sort:'popular'};document.querySelectorAll('input[name=category],.brand-check,#rating-filter,#stock-filter').forEach(x=>x.checked=false);document.querySelector('input[name=category][value=""]').checked=true;range.value=80000;document.getElementById('price-value').textContent=money(80000);document.getElementById('sort-select').value='popular';render();}
+ function render(){let result=PRODUCTS.filter(p=>(!state.category||p.category===state.category)&&(!state.brands.length||state.brands.includes(p.brand))&&p.price<=state.maxPrice&&(!state.rating||p.rating>=4)&&(!state.stock||p.stock>0)&&(!state.q||`${p.name} ${p.brand} ${p.category} ${p.description}`.toLowerCase().includes(state.q.toLowerCase())));
+ if(state.sort==='price-low')result.sort((a,b)=>a.price-b.price);if(state.sort==='price-high')result.sort((a,b)=>b.price-a.price);if(state.sort==='rating')result.sort((a,b)=>b.rating-a.rating);if(state.sort==='discount')result.sort((a,b)=>b.discount-a.discount);if(state.sort==='popular')result.sort((a,b)=>b.reviewCount-a.reviewCount);
+ list.innerHTML=result.map(productCard).join('');document.getElementById('result-count').textContent=`${result.length} products${state.q?' for “'+state.q+'”':''}`;document.getElementById('mobile-result-count').textContent=`${result.length} results`;document.getElementById('no-results').classList.toggle('hidden',result.length>0);}
+ render();
+});
